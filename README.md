@@ -92,7 +92,7 @@ Evite utilizar informações pessoais ou corporativas reais em ambientes de demo
 
 - **Protótipo Figma:** https://www.figma.com/make/IZcm6AmFR2OD0CvWAif1tA/StockFlow-web-interface-design?p=f&fullscreen=1
 - **Aplicação Vercel:** https://stockfloww-khe521w9d-yasmingegalvaos-projects.vercel.app/
-- **GitHub Pages:** ainda n?o configurado neste reposit?rio. Ative em **Settings > Pages** para obter a URL pessoal.
+- **GitHub Pages:** ainda não configurado neste repositório. Ative em **Settings → Pages** para obter a URL pessoal.
 
 ## 9. Manutenção
 
