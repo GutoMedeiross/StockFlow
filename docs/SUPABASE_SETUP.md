@@ -49,6 +49,21 @@ values ('UUID-DO-USUARIO-NO-AUTH', 'Nome do Administrador', '001245', 'admin', t
 
 Somente perfis com função `admin` ou `operator` podem acessar o painel.
 
+### Criar uma conta cliente para teste
+
+1. Em **Authentication > Users**, crie um usuário de teste com um e-mail que você controla. Se a confirmação de e-mail estiver habilitada, confirme a conta antes do login.
+2. Copie o UUID desse usuário e crie o perfil cliente no SQL Editor:
+
+```sql
+insert into public.profiles (id, name, role, active)
+values ('UUID-DO-USUARIO-NO-AUTH', 'Cliente de teste', 'client', true);
+```
+
+3. Entre no painel administrativo com uma conta `admin` ou `operator` e registre uma **Cautela** de um patrimônio de teste para esse cliente.
+4. Abra `pages/cliente.html` e entre com a conta de teste. Não compartilhe a senha no chat.
+
+Use um ambiente de homologação e patrimônios de teste. Para verificar o isolamento, crie dois perfis clientes e confirme que cada um só visualiza os próprios dados.
+
 ## 5. Integração disponível no frontend
 
 Quando a configuração está preenchida, o frontend usa o Supabase para:
@@ -73,7 +88,7 @@ Os resultados devem mostrar:
 - dados iniciais de departamentos, categorias, patrimônio e estoque;
 - o bucket privado `support-attachments`.
 
-Para vincular o usuário criado em **Authentication**, copie o UUID e use o modelo
+Para vincular um administrador criado em **Authentication**, copie o UUID e use o modelo
 `supabase/profile-test.sql`, substituindo o UUID e o nome.
 
 ## 7. Teste funcional pelo navegador
