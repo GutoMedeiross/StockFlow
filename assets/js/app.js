@@ -1,8 +1,7 @@
 /*
  * StockFlow - aplicação (front-end estático).
- * Os dados iniciais vêm de data.js (espelho de seed.sql).
- * Persistência: localStorage (chave "stockflowAppState").
- * ATENÇÃO: as credenciais abaixo são apenas de demonstração local.
+ * Os dados iniciais de demonstração vêm de data.js.
+ * A integração Supabase é a fonte de dados quando configurada; localStorage é fallback.
  */
 (() => {
     'use strict';

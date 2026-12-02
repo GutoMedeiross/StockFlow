@@ -16,7 +16,11 @@ No SQL Editor do Supabase, execute em ordem:
 1. `supabase/migrations/2026112801_stockflow_schema.sql`
 2. `supabase/migrations/2026120201_contact_requests_staff_read.sql`
 3. `supabase/migrations/2026120202_client_portal_read.sql`
-4. `supabase/seed.sql`
+4. `supabase/seed.sql` (somente para dados demonstrativos iniciais)
+
+O seed agora ignora registros que já existem: ele não redefine saldos de
+estoque, estados de patrimônio ou alterações feitas depois da instalação. Em
+ambientes de produção, revise os dados demonstrativos antes de executá-lo.
 
 ## 3. Configurar o navegador
 
@@ -86,7 +90,9 @@ Quando a configuração está preenchida, o frontend usa o Supabase para:
 - solicitações de suporte e comerciais, incluindo anexos privados;
 - consulta de auditoria e dados administrativos.
 
-Sem essa configuração, os módulos aplicáveis mantêm o fallback local do navegador.
+Sem essa configuração, alguns módulos mantêm um fallback local de demonstração.
+Esse fallback não fornece autenticação: o painel administrativo e o portal do
+cliente exigem uma sessão Supabase válida.
 
 ## 6. Verificar a instalação
 
