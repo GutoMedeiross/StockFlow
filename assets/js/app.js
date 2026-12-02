@@ -53,17 +53,54 @@
                 .every((key) => Array.isArray(saved[key]));
     }
 
+    const RECOVERY_KEY = `${STORAGE_KEY}.recoveryBackup`;
+    let storageRecoveryWarning = '';
+    let storageWriteBlocked = false;
+
     function loadState() {
+        let raw;
+
         try {
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+            raw = localStorage.getItem(STORAGE_KEY);
+        } catch (error) {
+            storageWriteBlocked = true;
+            storageRecoveryWarning = 'O navegador não permitiu acessar os dados salvos. A gravação foi bloqueada para proteger suas informações.';
+            console.warn(storageRecoveryWarning, error);
+            return { ...clone(DEFAULT_STATE), version: STATE_VERSION };
+        }
+
+        if (raw === null) {
+            return { ...clone(DEFAULT_STATE), version: STATE_VERSION };
+        }
+
+        try {
+            const saved = JSON.parse(raw);
             if (estadoValido(saved)) return saved;
         } catch (error) {
-            console.warn('Estado local não carregado:', error);
+            console.warn('Estado local inválido:', error);
         }
+
+        storageRecoveryWarning = 'Os dados salvos estão inválidos ou usam outra versão. Uma cópia de recuperação foi preservada. Confira os dados antes de continuar.';
+
+        try {
+            const backupExistente = localStorage.getItem(RECOVERY_KEY);
+            if (backupExistente === null) {
+                localStorage.setItem(RECOVERY_KEY, raw);
+            } else {
+                storageWriteBlocked = true;
+                storageRecoveryWarning += ' Já existe uma cópia anterior; a gravação foi bloqueada para evitar sobrescrever dados.';
+            }
+        } catch (error) {
+            storageWriteBlocked = true;
+            storageRecoveryWarning += ' Não foi possível criar a cópia de segurança; a gravação foi bloqueada.';
+            console.warn('Falha ao preservar os dados locais:', error);
+        }
+
         return { ...clone(DEFAULT_STATE), version: STATE_VERSION };
     }
 
     let appState = loadState();
+    let lastSavedState = clone(appState);
 
     // Sessão do administrador (some ao fechar a aba). Só Guto e Thiago têm acesso ao painel.
     function lerSessao() {
@@ -78,7 +115,9 @@
         try {
             if (conta && conta.tipo === 'admin') sessionStorage.setItem(SESSION_KEY, JSON.stringify(conta));
             else sessionStorage.removeItem(SESSION_KEY);
-        } catch (error) { /* sessão só em memória */ }
+        } catch (error) {
+            console.warn('Não foi possível salvar a sessão neste navegador:', error);
+        }
     }
 
     let currentUser = lerSessao();
@@ -89,16 +128,30 @@
     let navigationHistory = [];
 
     function saveState() {
+        if (storageWriteBlocked) {
+            appState = clone(lastSavedState);
+            return false;
+        }
+
         try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            const serialized = JSON.stringify(appState);
+            localStorage.setItem(STORAGE_KEY, serialized);
+            lastSavedState = clone(appState);
+            return true;
         } catch (error) {
+            appState = clone(lastSavedState);
             console.warn('Não foi possível salvar os dados neste navegador:', error);
+            return false;
         }
     }
 
     function resetState() {
         appState = { ...clone(DEFAULT_STATE), version: STATE_VERSION };
-        saveState();
+        if (!saveState()) {
+            renderAll();
+            showAlert('dashboard', 'Não foi possível salvar a restauração. Os dados anteriores foram mantidos.', true);
+            return;
+        }
         renderAll();
     }
 
@@ -141,7 +194,9 @@
         if (!/^PT-\d{4}$/.test(codigo)) return { ok: false, erro: 'Use o formato PT-0000 para o número do patrimônio.' };
         if (findPatrimonio(codigo)) return { ok: false, erro: `O patrimônio ${codigo} já está cadastrado.` };
         if (descricao.length < 3 || descricao.length > 150) return { ok: false, erro: 'A descricao deve ter entre 3 e 150 caracteres.' };
-        if (!categoria) return { ok: false, erro: 'Selecione a categoria.' };
+        if (!['Informática', 'Mobiliário', 'Equipamentos', 'Veículos'].includes(categoria)) {
+            return { ok: false, erro: 'Selecione uma categoria válida.' };
+        }
         if (!CONSERVACOES.includes(conservacao)) return { ok: false, erro: 'Estado de conservação inválido.' };
         if (!dataValida(dataCadastro)) return { ok: false, erro: 'Data de cadastro inválida.' };
         if (dataCadastro > hojeISO()) return { ok: false, erro: 'A data de cadastro não pode ser futura.' };
@@ -157,10 +212,13 @@
 
     function cadastrarUsuarioCore({ nome, departamento, matricula }) {
         nome = String(nome || '').trim();
+        departamento = String(departamento || '').trim();
         matricula = String(matricula || '').trim();
 
         if (nome.length < 3 || nome.length > 100) return { ok: false, erro: 'O nome deve ter entre 3 e 100 caracteres.' };
-        if (!departamento) return { ok: false, erro: 'Selecione o departamento.' };
+        if (!['Administrativo', 'Financeiro', 'Recursos Humanos', 'Tecnologia da Informação'].includes(departamento)) {
+            return { ok: false, erro: 'Selecione um departamento válido.' };
+        }
         if (!/^\d{6}$/.test(matricula)) return { ok: false, erro: 'A matrícula deve ter 6 dígitos.' };
         if (appState.usuarios.some((u) => norm(u.nome) === norm(nome))) return { ok: false, erro: `Já existe um usuário chamado ${nome}.` };
         if (appState.usuarios.some((u) => u.matricula === matricula)) return { ok: false, erro: `A matrícula ${matricula} já está em uso.` };
@@ -472,16 +530,21 @@
     }
 
     function renderAll() {
-        renderPatrimonios();
-        renderUsuarios();
-        renderEstoque();
-        renderMovimentacoes();
-        renderEstoqueMovimentos();
-        renderDashboardTotals();
-        renderLanding();
-        renderClientPortal();
-        renderForms();
-        syncDateField();
+        try {
+            renderPatrimonios();
+            renderUsuarios();
+            renderEstoque();
+            renderMovimentacoes();
+            renderEstoqueMovimentos();
+            renderDashboardTotals();
+            renderLanding();
+            renderClientPortal();
+            renderForms();
+            syncDateField();
+        } catch (error) {
+            console.error('Falha ao atualizar as telas do StockFlow:', error);
+            showAlert('dashboard', 'Ocorreu um erro ao atualizar o sistema. Recarregue a página e tente novamente.', true);
+        }
     }
 
     /* ---------- avisos ---------- */
@@ -493,10 +556,12 @@
         if (!box) {
             box = document.createElement('div');
             box.className = 'alert js-alert';
-            box.setAttribute('role', 'status');
             const header = $('.page-header', section);
             if (header) header.after(box); else section.prepend(box);
         }
+        box.setAttribute('role', erro ? 'alert' : 'status');
+        box.setAttribute('aria-live', erro ? 'assertive' : 'polite');
+        box.setAttribute('aria-atomic', 'true');
         box.textContent = message;
         box.style.background = erro ? '#fdecea' : '#e7f6ed';
         box.style.color = erro ? '#8e2b20' : '#11653e';
@@ -656,7 +721,11 @@
             showAlert('cadastro-patrimonio', resultado.erro, true);
             return;
         }
-        saveState();
+        if (!saveState()) {
+            renderAll();
+            showAlert('cadastro-patrimonio', 'Não foi possível salvar. A alteração foi desfeita.', true);
+            return;
+        }
         renderAll();
         event.target.reset();
         syncDateField();
@@ -681,7 +750,11 @@
             showAlert('cadastro-usuario', resultado.erro, true);
             return;
         }
-        saveState();
+        if (!saveState()) {
+            renderAll();
+            showAlert('cadastro-usuario', 'Não foi possível salvar. A alteração foi desfeita.', true);
+            return;
+        }
         renderAll();
         event.target.reset();
         replaceWith('usuarios');
@@ -723,7 +796,11 @@
                     responsavel: document.getElementById('movResponsavel').value
                 });
                 if (!resultado.ok) { showAlert('movimentacoes', resultado.erro, true); return; }
-                saveState();
+                if (!saveState()) {
+                    renderAll();
+                    showAlert('movimentacoes', 'Não foi possível salvar. A movimentação foi desfeita.', true);
+                    return;
+                }
                 renderAll();
                 showAlert('movimentacoes', `Movimentação registrada. Novo status: ${resultado.status}.`);
             });
@@ -805,8 +882,12 @@
                     return;
                 }
 
+                if (!saveState()) {
+                    renderAll();
+                    showAlert('estoque', 'Não foi possível salvar. A alteração do produto foi desfeita.', true);
+                    return;
+                }
                 limparEdicaoProduto();
-                saveState();
                 renderAll();
                 showAlert('estoque', original ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.');
             });
@@ -849,7 +930,11 @@
                             return;
                         }
 
-                        saveState();
+                        if (!saveState()) {
+                            renderAll();
+                            showAlert('estoque', 'Não foi possível salvar. A exclusão foi desfeita.', true);
+                            return;
+                        }
                         renderAll();
                         showAlert('estoque', 'Produto excluído com sucesso.');
                     }
@@ -890,9 +975,13 @@
                     data: document.getElementById('estData').value
                 });
                 if (!resultado.ok) { showAlert('estoque', resultado.erro, true); return; }
+                if (!saveState()) {
+                    renderAll();
+                    showAlert('estoque', 'Não foi possível salvar. A movimentação de estoque foi desfeita.', true);
+                    return;
+                }
                 document.getElementById('estQuantidade').value = '';
                 document.getElementById('estData').value = hojeISO();
-                saveState();
                 renderAll();
                 showAlert('estoque', `Movimento registrado. Saldo atual: ${resultado.saldo}.`);
             });
@@ -957,6 +1046,16 @@
     }
 
     function bootstrap() {
+        window.addEventListener('error', (event) => {
+            console.error('Erro inesperado no StockFlow:', event.error || event.message);
+            showAlert('dashboard', 'Ocorreu um erro inesperado. Recarregue a página e tente novamente.', true);
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            console.error('Operação assíncrona não concluída:', event.reason);
+            showAlert('dashboard', 'Uma operação não pôde ser concluída. Tente novamente.', true);
+        });
+
         Object.assign(window, {
             openApp, navigate, goBack, showScreen, loginCliente, showClientScreen, logoutCliente,
             logoutAdmin: logoutCliente, backToLanding, cadastrarPatrimonio, cadastrarUsuario, openClientLogin
@@ -965,6 +1064,9 @@
         ligarRotulos();
         ligarMenuMovel();
         renderAll();
+        if (storageRecoveryWarning) {
+            showAlert('dashboard', storageRecoveryWarning, true);
+        }
         routeFromHash();
         if (typeof window.addEventListener === 'function') window.addEventListener('hashchange', routeFromHash);
         window.StockFlow = {
