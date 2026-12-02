@@ -52,15 +52,27 @@ Somente perfis com função `admin` ou `operator` podem acessar o painel.
 ### Criar uma conta cliente para teste
 
 1. Em **Authentication > Users**, crie um usuário de teste com um e-mail que você controla. Se a confirmação de e-mail estiver habilitada, confirme a conta antes do login.
-2. Copie o UUID desse usuário e crie o perfil cliente no SQL Editor:
+2. No SQL Editor, localize o UUID pelo mesmo e-mail criado no Auth:
+
+```sql
+select id, email
+from auth.users
+where email = 'EMAIL-DO-USUARIO-DE-TESTE';
+```
+
+3. Substitua o e-mail de exemplo pelo e-mail exato e use o resultado para inserir o perfil:
 
 ```sql
 insert into public.profiles (id, name, role, active)
-values ('UUID-DO-USUARIO-NO-AUTH', 'Cliente de teste', 'client', true);
+select id, 'Cliente de teste', 'client', true
+from auth.users
+where email = 'EMAIL-DO-USUARIO-DE-TESTE';
 ```
 
-3. Entre no painel administrativo com uma conta `admin` ou `operator` e registre uma **Cautela** de um patrimônio de teste para esse cliente.
-4. Abra `pages/cliente.html` e entre com a conta de teste. Não compartilhe a senha no chat.
+O valor do papel deve ser exatamente `client` (em inglês), conforme o enum `app_role`; `cliente` não é um valor válido. Se a consulta de perfil não inserir uma linha, confira se o e-mail corresponde ao usuário criado no Auth.
+
+4. Entre no painel administrativo com uma conta `admin` ou `operator` e registre uma **Cautela** de um patrimônio de teste para esse cliente.
+5. Abra `pages/cliente.html` e entre com a conta de teste. Não compartilhe a senha no chat.
 
 Use um ambiente de homologação e patrimônios de teste. Para verificar o isolamento, crie dois perfis clientes e confirme que cada um só visualiza os próprios dados.
 
