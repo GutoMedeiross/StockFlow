@@ -5,6 +5,7 @@ Sistema web para gerenciamento de patrimônio, estoque e movimentações, desenv
 ## 1. Sobre o projeto
 
 O StockFlow tem como objetivo facilitar o controle de bens patrimoniais e produtos em estoque, permitindo acompanhar registros, movimentações e informações administrativas.
+O projeto inclui uma área do cliente separada em `pages/cliente.html`, com acesso individual aos patrimônios e movimentações associados ao perfil autenticado.
 
 ## 2. Tecnologias
 
@@ -25,6 +26,7 @@ INFOTEC-integracao/
 │   └── documentacao.html
 ├── pages/
 │   ├── index.html
+│   ├── cliente.html
 │   ├── infotec.html
 │   ├── Indexsup.html
 │   └── infotec-contato.html
@@ -56,6 +58,7 @@ A página inicial redireciona para a apresentação da INFOTEC.
 |---|---|
 | Portal INFOTEC | `pages/infotec.html` |
 | Aplicação StockFlow | `pages/index.html` |
+| Área do cliente StockFlow | `pages/cliente.html` |
 | Suporte | `pages/Indexsup.html` |
 | Contato | `pages/infotec-contato.html` |
 | Documentação | `docs/documentacao.html` |
