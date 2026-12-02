@@ -108,10 +108,14 @@ Consulte `docs/documentacao.html` para informações institucionais, diretrizes 
 
 ## 11. Estado da integração Supabase
 
-O banco PostgreSQL já inclui autenticação, patrimônio, estoque, movimentações,
-suporte, contato, auditoria e anexos privados.
+A instância Supabase deste projeto foi configurada e validada, incluindo o
+esquema, as políticas de acesso, os gatilhos, os dados iniciais e o bucket
+privado de anexos. A publicação pessoal também já está ativa no GitHub Pages.
 
-Checklist antes da publicação:
+O roteiro abaixo serve para configurar ou revisar outra instância; não representa
+pendências da publicação atual.
+
+Checklist para uma nova instância:
 
 - [ ] executar a migração atualizada no SQL Editor;
 - [ ] executar o seed atualizado;

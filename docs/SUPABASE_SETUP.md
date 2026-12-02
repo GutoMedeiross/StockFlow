@@ -14,21 +14,26 @@ Não copie nem publique a chave `service_role`.
 No SQL Editor do Supabase, execute em ordem:
 
 1. `supabase/migrations/2026112801_stockflow_schema.sql`
-2. `supabase/seed.sql`
+2. `supabase/migrations/2026120201_contact_requests_staff_read.sql`
+3. `supabase/seed.sql`
 
 ## 3. Configurar o navegador
 
-1. Copie `assets/js/supabase-config.example.js` para `assets/js/supabase-config.js`.
+1. Para um novo projeto Supabase, use `assets/js/supabase-config.example.js` como modelo para `assets/js/supabase-config.js`.
 2. Preencha a URL e a chave `anon`.
-3. Antes da publicação, adicione o script CDN e o cliente na página que utilizar a integração:
+3. Inclua os scripts, nesta ordem, nas páginas que usam a integração:
 
 ```html
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../assets/js/supabase-config.js"></script>
 <script src="../assets/js/supabase-client.js"></script>
+<script src="../assets/js/supabase-service.js"></script>
 ```
 
-O arquivo `supabase-config.js` está no `.gitignore` e não deve ser enviado ao Git.
+O arquivo `assets/js/supabase-config.js` é acompanhado no Git porque o frontend
+estático o carrega diretamente. Ele deve conter somente a URL e a chave pública
+`anon`/`publishable`; nunca inclua uma chave `service_role` ou `secret`. Em um
+fork ou ambiente novo, use os valores do projeto Supabase correspondente.
 
 ## 4. Criar usuários
 
@@ -43,16 +48,16 @@ values ('UUID-DO-USUARIO-NO-AUTH', 'Nome do Administrador', '001245', 'admin', t
 
 Somente perfis com função `admin` ou `operator` podem acessar o painel.
 
-## 5. Próxima integração
+## 5. Integração disponível no frontend
 
-Após esta preparação, substitua gradualmente:
+Quando a configuração está preenchida, o frontend usa o Supabase para:
 
-- autenticação local por Supabase Auth;
-- estado completo do patrimônio por consultas às tabelas;
-- solicitações locais por registros no banco;
-- operações críticas por funções SQL transacionais.
+- autenticação, sessão e validação do perfil;
+- consulta e gravação de patrimônio, estoque e movimentações;
+- solicitações de suporte e comerciais, incluindo anexos privados;
+- consulta de auditoria e dados administrativos.
 
-Quando `assets/js/supabase-config.js` está configurado, o frontend usa o Supabase para patrimônio, estoque, movimentações e solicitações. Sem essa configuração, o aplicativo mantém apenas o fallback local.
+Sem essa configuração, os módulos aplicáveis mantêm o fallback local do navegador.
 
 ## 6. Verificar a instalação
 
@@ -93,7 +98,7 @@ O arquivo `assets/js/supabase-config.js` contém somente a URL e a chave públic
 
 Não adicionarei a chave `service_role` ou `secret` ao projeto.
 
-Antes da publicação:
+Ao configurar um novo ambiente ou alterar o domínio:
 
 - confirme o domínio permitido em **Supabase > Authentication > URL Configuration**;
 - revise as políticas RLS em todas as tabelas;
