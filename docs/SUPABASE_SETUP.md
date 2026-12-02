@@ -15,7 +15,8 @@ No SQL Editor do Supabase, execute em ordem:
 
 1. `supabase/migrations/2026112801_stockflow_schema.sql`
 2. `supabase/migrations/2026120201_contact_requests_staff_read.sql`
-3. `supabase/seed.sql`
+3. `supabase/migrations/2026120202_client_portal_read.sql`
+4. `supabase/seed.sql`
 
 ## 3. Configurar o navegador
 
@@ -54,6 +55,7 @@ Quando a configuração está preenchida, o frontend usa o Supabase para:
 
 - autenticação, sessão e validação do perfil;
 - consulta e gravação de patrimônio, estoque e movimentações;
+- portal cliente com leitura limitada aos patrimônios e movimentações associados ao próprio perfil;
 - solicitações de suporte e comerciais, incluindo anexos privados;
 - consulta de auditoria e dados administrativos.
 
@@ -79,14 +81,15 @@ Para vincular o usuário criado em **Authentication**, copie o UUID e use o mode
 1. Abra o projeto por um servidor local, não usando `file://`.
 2. Recarregue `pages/index.html`.
 3. Faça login com o e-mail e a senha cadastrados no Supabase.
-4. Cadastre um patrimônio e confirme a linha em `public.assets`.
-5. Cadastre um movimento e confirme em `public.asset_movements`.
-6. Cadastre ou edite um produto e confirme em `public.stock_items`.
-7. Registre entrada ou saída e confira o saldo em `public.stock_items`.
-8. Confirme o histórico em `public.stock_movements`.
-9. Envie uma solicitação com anexo e confirme em `public.support_requests`.
-10. Confirme o arquivo no bucket privado `support-attachments`.
-11. Confira as alterações em `public.audit_logs`.
+4. Abra `pages/cliente.html` com uma conta de perfil `client` e confirme que só aparecem os patrimônios e as movimentações associados a esse perfil.
+5. Cadastre um patrimônio e confirme a linha em `public.assets`.
+6. Cadastre um movimento e confirme em `public.asset_movements`.
+7. Cadastre ou edite um produto e confirme em `public.stock_items`.
+8. Registre entrada ou saída e confira o saldo em `public.stock_items`.
+9. Confirme o histórico em `public.stock_movements`.
+10. Envie uma solicitação com anexo e confirme em `public.support_requests`.
+11. Confirme o arquivo no bucket privado `support-attachments`.
+12. Confira as alterações em `public.audit_logs`.
 
 Se a operação falhar, abra o Console do navegador com `F12` e procure o código
 Postgres ou a mensagem exibida pelo Supabase antes de repetir o cadastro.
