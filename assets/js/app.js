@@ -25,7 +25,7 @@
                 codigo: 'PT-0003',
                 descricao: 'Impressora HP',
                 categoria: 'Equipamentos',
-                responsavel: 'Maria Souza',
+                responsavel: 'Carla Souza',
                 status: 'Cautelado',
                 dataCadastro: '2026-09-04',
                 conservacao: 'Regular'
@@ -34,10 +34,82 @@
                 codigo: 'PT-0004',
                 descricao: 'Computador Desktop',
                 categoria: 'Informática',
-                responsavel: '—',
+                responsavel: 'Carla Souza',
                 status: 'Manutenção',
                 dataCadastro: '2026-09-05',
                 conservacao: 'Necessita manutenção'
+            },
+            {
+                codigo: 'PT-0108',
+                descricao: 'Notebook Lenovo ThinkPad',
+                categoria: 'Informática',
+                responsavel: 'Anderson',
+                status: 'Cautelado',
+                dataCadastro: '2026-08-12',
+                conservacao: 'Bom'
+            },
+            {
+                codigo: 'PT-0114',
+                descricao: 'Monitor Dell 24"',
+                categoria: 'Informática',
+                responsavel: 'Anderson',
+                status: 'Cautelado',
+                dataCadastro: '2026-08-12',
+                conservacao: 'Bom'
+            },
+            {
+                codigo: 'PT-0121',
+                descricao: 'Teclado Logitech',
+                categoria: 'Informática',
+                responsavel: 'Anderson',
+                status: 'Cautelado',
+                dataCadastro: '2026-08-12',
+                conservacao: 'Bom'
+            },
+            {
+                codigo: 'PT-0122',
+                descricao: 'Mouse Logitech',
+                categoria: 'Informática',
+                responsavel: 'Anderson',
+                status: 'Cautelado',
+                dataCadastro: '2026-08-12',
+                conservacao: 'Bom'
+            },
+            {
+                codigo: 'PT-0130',
+                descricao: 'Notebook Dell Latitude',
+                categoria: 'Informática',
+                responsavel: 'Anderson',
+                status: 'Cautelado',
+                dataCadastro: '2026-08-15',
+                conservacao: 'Bom'
+            },
+            {
+                codigo: 'PT-0134',
+                descricao: 'Webcam Logitech',
+                categoria: 'Equipamentos',
+                responsavel: 'Anderson',
+                status: 'Cautelado',
+                dataCadastro: '2026-08-20',
+                conservacao: 'Bom'
+            },
+            {
+                codigo: 'PT-0140',
+                descricao: 'Headset profissional',
+                categoria: 'Equipamentos',
+                responsavel: 'Anderson',
+                status: 'Cautelado',
+                dataCadastro: '2026-08-20',
+                conservacao: 'Bom'
+            },
+            {
+                codigo: 'PT-0148',
+                descricao: 'Monitor LG 27"',
+                categoria: 'Informática',
+                responsavel: 'Anderson',
+                status: 'Cautelado',
+                dataCadastro: '2026-08-25',
+                conservacao: 'Bom'
             }
         ],
         usuarios: [
@@ -49,7 +121,7 @@
                 status: 'Ativo'
             },
             {
-                nome: 'Maria Souza',
+                nome: 'Carla Souza',
                 departamento: 'Administrativo',
                 matricula: '001266',
                 patrimonioCount: 2,
@@ -60,6 +132,13 @@
                 departamento: 'Financeiro',
                 matricula: '001288',
                 patrimonioCount: 1,
+                status: 'Ativo'
+            },
+            {
+                nome: 'Anderson',
+                departamento: 'Financeiro',
+                matricula: '001299',
+                patrimonioCount: 8,
                 status: 'Ativo'
             }
         ],
@@ -88,35 +167,49 @@
         ],
         movimentacoes: [
             {
+                data: '25/08/2026',
+                patrimonio: 'PT-0148',
+                acao: 'Cautela',
+                responsavel: 'Anderson',
+                registradoPor: 'Administrador'
+            },
+            {
+                data: '20/08/2026',
+                patrimonio: 'PT-0140',
+                acao: 'Cautela',
+                responsavel: 'Anderson',
+                registradoPor: 'Administrador'
+            },
+            {
+                data: '20/08/2026',
+                patrimonio: 'PT-0134',
+                acao: 'Cautela',
+                responsavel: 'Anderson',
+                registradoPor: 'Administrador'
+            },
+            {
+                data: '12/08/2026',
+                patrimonio: 'PT-0108',
+                acao: 'Cautela',
+                responsavel: 'Anderson',
+                registradoPor: 'Administrador'
+            },
+            {
                 data: '04/09/2026',
                 patrimonio: 'PT-0001',
                 acao: 'Cautela',
                 responsavel: 'João Silva',
                 registradoPor: 'Administrador'
-            },
-            {
-                data: '03/09/2026',
-                patrimonio: 'PT-0003',
-                acao: 'Transferência',
-                responsavel: 'Maria Souza',
-                registradoPor: 'Administrador'
-            },
-            {
-                data: '02/09/2026',
-                patrimonio: 'PT-0004',
-                acao: 'Manutenção',
-                responsavel: '—',
-                registradoPor: 'Administrador'
-            },
-            {
-                data: '01/09/2026',
-                patrimonio: 'PT-0002',
-                acao: 'Devolução',
-                responsavel: '—',
-                registradoPor: 'Administrador'
             }
         ],
         clientes: [
+            {
+                usuario: 'carlasouza',
+                senha: '123',
+                nome: 'Carla Souza',
+                departamento: 'Administrativo',
+                patrimonios: ['PT-0003', 'PT-0004']
+            },
             {
                 usuario: 'anderson',
                 senha: '123456',
@@ -170,9 +263,37 @@
         return map[status] || 'available';
     }
 
+    function isAdmin() {
+        return appState.currentUser && appState.currentUser.tipo === 'admin';
+    }
+
+    function excluirPatrimonio(codigo) {
+        if (!isAdmin()) {
+            alert('Acesso negado. Apenas o Administrador pode excluir patrimónios.');
+            return;
+        }
+        if (!confirm(`Tem certeza que deseja excluir o patrimônio ${codigo}?`)) return;
+        appState.patrimonios = appState.patrimonios.filter(p => p.codigo !== codigo);
+        saveState();
+        renderAll();
+    }
+
+    function excluirUsuario(nome) {
+        if (!isAdmin()) {
+            alert('Acesso negado. Apenas o Administrador pode excluir usuários.');
+            return;
+        }
+        if (!confirm(`Tem certeza que deseja excluir o usuário ${nome}?`)) return;
+        appState.usuarios = appState.usuarios.filter(u => u.nome !== nome);
+        saveState();
+        renderAll();
+    }
+
     function renderPatrimonios() {
         const table = document.getElementById('patrimonioTable');
         if (!table) return;
+
+        const admin = isAdmin();
 
         table.innerHTML = appState.patrimonios.map((item) => `
             <tr>
@@ -183,6 +304,9 @@
                 <td>
                     <span class="status ${getStatusBadge(item.status)}">${item.status}</span>
                 </td>
+                <td>
+                    ${admin ? `<button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="excluirPatrimonio('${item.codigo}')">Excluir</button>` : '<span style="color: var(--text-muted); font-size: 12px;">Restrito</span>'}
+                </td>
             </tr>
         `).join('');
     }
@@ -191,6 +315,8 @@
         const table = document.querySelector('#usuarios tbody');
         if (!table) return;
 
+        const admin = isAdmin();
+
         table.innerHTML = appState.usuarios.map((usuario) => `
             <tr>
                 <td>${usuario.nome}</td>
@@ -198,6 +324,9 @@
                 <td>${usuario.patrimonioCount}</td>
                 <td>
                     <span class="status ${getStatusBadge(usuario.status)}">${usuario.status}</span>
+                </td>
+                <td>
+                    ${admin ? `<button class="btn btn-secondary" style="padding: 4px 8px; font-size: 12px;" onclick="excluirUsuario('${usuario.nome}')">Excluir</button>` : '<span style="color: var(--text-muted); font-size: 12px;">Restrito</span>'}
                 </td>
             </tr>
         `).join('');
@@ -238,32 +367,93 @@
     function renderClientPortal() {
         const clientName = document.querySelector('#client-portal strong');
         if (clientName) {
-            clientName.textContent = appState.currentUser?.nome || 'Anderson';
+            clientName.textContent = appState.currentUser?.nome || 'Cliente';
         }
 
         const clientTopUser = document.querySelector('.client-top-user');
         if (clientTopUser) {
-            clientTopUser.textContent = `${appState.currentUser?.nome || 'Anderson'} · Cliente`;
+            clientTopUser.textContent = `${appState.currentUser?.nome || 'Cliente'} · Cliente`;
         }
 
         const clientWelcome = document.querySelector('#client-dashboard h1');
         if (clientWelcome && appState.currentUser?.nome) {
             clientWelcome.textContent = `Olá, ${appState.currentUser.nome}.`;
         }
+
+        const currentClientName = appState.currentUser?.nome || 'Carla Souza';
+        const clientBens = appState.patrimonios.filter(p => p.responsavel === currentClientName);
+
+        const dashTable = document.getElementById('clientDashTable');
+        if (dashTable) {
+            dashTable.innerHTML = clientBens.slice(0, 4).map(item => `
+                <tr>
+                    <td>${item.codigo}</td>
+                    <td>${item.descricao}</td>
+                    <td>${item.categoria}</td>
+                    <td><span class="status cautioned">Em uso</span></td>
+                    <td>—</td>
+                </tr>
+            `).join('');
+        }
+
+        const patrimoniosTable = document.getElementById('clientPatrimoniosTable');
+        if (patrimoniosTable) {
+            patrimoniosTable.innerHTML = clientBens.map(item => `
+                <tr>
+                    <td>${item.codigo}</td>
+                    <td>${item.descricao}</td>
+                    <td>${item.categoria}</td>
+                    <td>${item.dataCadastro || '12/08/2026'}</td>
+                    <td><span class="status cautioned">Em uso</span></td>
+                </tr>
+            `).join('');
+        }
+
+        const movsTable = document.getElementById('clientMovsTable');
+        if (movsTable) {
+            const clientMovs = appState.movimentacoes.filter(m => m.responsavel === currentClientName);
+            movsTable.innerHTML = clientMovs.map(mov => `
+                <tr>
+                    <td>${mov.data}</td>
+                    <td>${mov.patrimonio}</td>
+                    <td>${mov.acao}</td>
+                    <td><span class="status cautioned">Em uso</span></td>
+                </tr>
+            `).join('');
+        }
+
+        const statCards = document.querySelectorAll('#client-dashboard .stat-card');
+        if (statCards.length >= 3) {
+            const totalBens = clientBens.length;
+            const disponiveis = clientBens.filter(item => item.status === 'Disponível').length;
+            const manutencao = clientBens.filter(item => item.status === 'Manutenção').length;
+
+            const card1 = statCards[0].querySelector('strong');
+            const card2 = statCards[1].querySelector('strong');
+            const card3 = statCards[2].querySelector('strong');
+
+            if (card1) card1.textContent = totalBens;
+            if (card2) card2.textContent = disponiveis;
+            if (card3) card3.textContent = manutencao;
+        }
     }
 
     function renderDashboardTotals() {
-        const totalPatrimonios = appState.patrimonios.length;
-        const disponiveis = appState.patrimonios.filter((item) => item.status === 'Disponível').length;
-        const cautelados = appState.patrimonios.filter((item) => item.status === 'Cautelado').length;
-        const manutencao = appState.patrimonios.filter((item) => item.status === 'Manutenção').length;
-
         const dashboardValues = [
             document.querySelectorAll('.stat-card strong')[0],
             document.querySelectorAll('.stat-card strong')[1],
             document.querySelectorAll('.stat-card strong')[2],
             document.querySelectorAll('.stat-card strong')[3]
         ];
+
+        if (appState.currentUser && appState.currentUser.tipo !== 'admin') {
+            return;
+        }
+
+        const totalPatrimonios = appState.patrimonios.length;
+        const disponiveis = appState.patrimonios.filter((item) => item.status === 'Disponível').length;
+        const cautelados = appState.patrimonios.filter((item) => item.status === 'Cautelado').length;
+        const manutencao = appState.patrimonios.filter((item) => item.status === 'Manutenção').length;
 
         if (dashboardValues[0]) dashboardValues[0].textContent = totalPatrimonios;
         if (dashboardValues[1]) dashboardValues[1].textContent = disponiveis;
@@ -276,9 +466,9 @@
         renderUsuarios();
         renderEstoque();
         renderMovimentacoes();
-        renderDashboardTotals();
-        renderClientPortal();
         syncDateField();
+        renderClientPortal();
+        renderDashboardTotals();
     }
 
     function openApp() {
@@ -295,6 +485,7 @@
         navigationHistory = [];
         currentScreen = 'dashboard';
         showScreen('dashboard');
+        renderAll();
     }
 
     function showScreen(screen) {
@@ -308,11 +499,15 @@
             button.classList.toggle('active', button.dataset.screen === screen);
         });
 
+        if (screen === 'nova-movimentacao') {
+            carregarSelectsMovimentacao();
+        }
+
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function navigate(screen) {
-        if (!screen || screen === currentScreen) return;
+        if (!screen) return;
         navigationHistory.push(currentScreen);
         currentScreen = screen;
         showScreen(screen);
@@ -393,14 +588,22 @@
         const landing = document.getElementById('landing');
         const app = document.getElementById('app');
 
+        if (validAdmin) {
+            if (clientLogin) clientLogin.style.display = 'none';
+            if (landing) landing.style.display = 'none';
+            if (clientPortal) clientPortal.style.display = 'none';
+            openApp();
+            return;
+        }
+
         if (clientLogin) clientLogin.style.display = 'none';
-        if (landing) landing.style.display = 'none';
+        if (landing) clientLogin.style.display = 'none';
         if (app) app.style.display = 'none';
         if (clientPortal) clientPortal.style.display = 'block';
 
         if (erro) erro.style.display = 'none';
         showClientScreen('client-dashboard');
-        renderClientPortal();
+        renderAll();
         window.scrollTo(0, 0);
     }
 
@@ -422,6 +625,15 @@
         window.scrollTo(0, 0);
     }
 
+    function logoutAdmin() {
+        appState.currentUser = null;
+        const app = document.getElementById('app');
+        const landing = document.getElementById('landing');
+        if (app) app.style.display = 'none';
+        if (landing) landing.style.display = 'block';
+        window.scrollTo(0, 0);
+    }
+
     function showClientScreen(screen) {
         const pages = document.querySelectorAll('.client-page');
         pages.forEach((page) => page.classList.remove('active'));
@@ -434,6 +646,55 @@
         });
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function carregarSelectsMovimentacao() {
+        const selectPatrimonio = document.getElementById('movPatrimonio');
+        const selectUsuario = document.getElementById('movUsuario');
+
+        if (selectPatrimonio) {
+            selectPatrimonio.innerHTML = '<option value="">Selecione o patrimônio</option>';
+            appState.patrimonios.forEach(p => {
+                selectPatrimonio.innerHTML += `<option value="${p.codigo}">${p.codigo} - ${p.descricao}</option>`;
+            });
+        }
+
+        if (selectUsuario) {
+            selectUsuario.innerHTML = '<option value="">Selecione o usuário</option>';
+            appState.usuarios.forEach(u => {
+                selectUsuario.innerHTML += `<option value="${u.nome}">${u.nome} (${u.departamento})</option>`;
+            });
+        }
+    }
+
+    function criarMovimentacao(event) {
+        event.preventDefault();
+        const patId = document.getElementById('movPatrimonio').value;
+        const userName = document.getElementById('movUsuario').value;
+
+        if (!patId || !userName) return;
+
+        const dataAtual = new Date().toLocaleDateString('pt-BR');
+
+        appState.movimentacoes.unshift({
+            data: dataAtual,
+            patrimonio: patId,
+            acao: 'Cautela',
+            responsavel: userName,
+            registradoPor: 'Administrador'
+        });
+
+        const patObj = appState.patrimonios.find(p => p.codigo === patId);
+        if (patObj) {
+            patObj.responsavel = userName;
+            patObj.status = 'Cautelado';
+        }
+
+        saveState();
+        renderAll();
+
+        alert('Movimentação registrada com sucesso!');
+        navigate('movimentacoes');
     }
 
     function cadastrarPatrimonio(event) {
@@ -512,19 +773,45 @@
         showScreen('usuarios');
     }
 
+    // Funções de controlo do menu mobile
+    function toggleLandingNav() {
+        const nav = document.getElementById('landingNav');
+        if (nav) nav.classList.toggle('active');
+    }
+
+    function closeLandingNav() {
+        const nav = document.getElementById('landingNav');
+        if (nav) nav.classList.remove('active');
+    }
+
+    function toggleAdminSidebar() {
+        const sidebar = document.getElementById('adminSidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        if (sidebar) sidebar.classList.toggle('mobile-open');
+        if (overlay) overlay.classList.toggle('active');
+    }
+
+    function toggleClientSidebar() {
+        const sidebar = document.getElementById('clientSidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        if (sidebar) sidebar.classList.toggle('mobile-open');
+        if (overlay) overlay.classList.toggle('active');
+    }
+
+    function closeAllSidebars() {
+        const adminSidebar = document.getElementById('adminSidebar');
+        const clientSidebar = document.getElementById('clientSidebar');
+        const overlay = document.getElementById('sidebarOverlay');
+        const landingNav = document.getElementById('landingNav');
+
+        if (adminSidebar) adminSidebar.classList.remove('mobile-open');
+        if (clientSidebar) clientSidebar.classList.remove('mobile-open');
+        if (overlay) overlay.classList.remove('active');
+        if (landingNav) landingNav.classList.remove('active');
+    }
+
     function bootstrap() {
         renderAll();
-
-        const loginButton = document.querySelector('.nav-login');
-        if (loginButton) loginButton.onclick = openClientLogin;
-
-        const exploreButton = document.querySelector('.nav-button');
-        if (exploreButton) exploreButton.onclick = openApp;
-
-        const landingButtons = document.querySelectorAll('[onclick="openApp()"]');
-        landingButtons.forEach((button) => {
-            button.onclick = openApp;
-        });
 
         window.openApp = openApp;
         window.navigate = navigate;
@@ -533,10 +820,19 @@
         window.loginCliente = loginCliente;
         window.showClientScreen = showClientScreen;
         window.logoutCliente = logoutCliente;
+        window.logoutAdmin = logoutAdmin;
         window.backToLanding = backToLanding;
         window.cadastrarPatrimonio = cadastrarPatrimonio;
         window.cadastrarUsuario = cadastrarUsuario;
         window.openClientLogin = openClientLogin;
+        window.criarMovimentacao = criarMovimentacao;
+        window.excluirPatrimonio = excluirPatrimonio;
+        window.excluirUsuario = excluirUsuario;
+        window.toggleLandingNav = toggleLandingNav;
+        window.closeLandingNav = closeLandingNav;
+        window.toggleAdminSidebar = toggleAdminSidebar;
+        window.toggleClientSidebar = toggleClientSidebar;
+        window.closeAllSidebars = closeAllSidebars;
     }
 
     bootstrap();
