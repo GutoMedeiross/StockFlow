@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
@@ -557,8 +557,17 @@
                 <strong class="orange">23</strong>
             </div>
 
-        </div>
+            <div class="stat-card">
+                <small>Produtos cadastrados</small>
+                <strong id="dashboardTotalProdutos" class="blue">0</strong>
+            </div>
 
+            <div class="stat-card">
+                <small>Produtos com estoque baixo</small>
+                <strong id="dashboardEstoqueBaixo" class="orange">0</strong>
+            </div>
+
+        </div>
 
         <div class="module-grid">
 
@@ -777,7 +786,7 @@
 
                 <div class="field">
 
-                    <label>NÃºmero do patrimÃ´nio</label>
+                    <label for="numeroPatrimonio">Número do patrimônio</label>
 
                     <input
                         id="numeroPatrimonio"
@@ -794,7 +803,7 @@
 
                 <div class="field">
 
-                    <label>Categoria</label>
+                    <label for="categoriaPatrimonio">Categoria</label>
 
                     <select id="categoriaPatrimonio" required>
 
@@ -825,11 +834,13 @@
 
                 <div class="field full">
 
-                    <label>DescriÃ§Ã£o</label>
+                    <label for="descricaoPatrimonio">DescriÃ§Ã£o</label>
 
                     <input
                         id="descricaoPatrimonio"
                         type="text"
+                        minlength="3"
+                        maxlength="150"
                         placeholder="Ex.: Notebook Lenovo ThinkPad"
                         required
                     >
@@ -839,7 +850,7 @@
 
                 <div class="field">
 
-                    <label>Estado de conservaÃ§Ã£o</label>
+                    <label for="conservacaoPatrimonio">Estado de conservaÃ§Ã£o</label>
 
                     <select id="conservacaoPatrimonio" required>
 
@@ -862,7 +873,7 @@
 
                 <div class="field">
 
-                    <label>Data de cadastro</label>
+                    <label for="dataCadastro">Data de cadastro</label>
 
                     <input
                         type="date"
@@ -1000,11 +1011,13 @@
 
                 <div class="field full">
 
-                    <label>Nome completo</label>
+                    <label for="nomeUsuario">Nome completo</label>
 
                     <input
                         id="nomeUsuario"
                         type="text"
+                        minlength="3"
+                        maxlength="100"
                         placeholder="Digite o nome completo"
                         required
                     >
@@ -1014,7 +1027,7 @@
 
                 <div class="field">
 
-                    <label>Departamento</label>
+                    <label for="departamentoUsuario">Departamento</label>
 
                     <select id="departamentoUsuario" required>
 
@@ -1045,7 +1058,7 @@
 
                 <div class="field">
 
-                    <label>MatrÃ­cula</label>
+                    <label for="matriculaUsuario">MatrÃ­cula</label>
 
                     <input
                         type="text"
@@ -1123,6 +1136,8 @@
 
         </div>
 
+
+        <div id="estoqueAlertas" class="alert js-alert" role="alert" aria-live="polite"></div>
 
         <div class="content-box">
 
@@ -1265,6 +1280,26 @@
 
         </div>
 
+
+        <div class="content-box" style="margin-top:24px">
+            <div class="box-header">
+                <h3>Histórico do estoque</h3>
+                <p>Entradas e saídas registradas dos produtos.</p>
+            </div>
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th>Data</th>
+                        <th>Produto</th>
+                        <th>Tipo</th>
+                        <th>Quantidade</th>
+                    </tr>
+                </thead>
+                <tbody id="estoqueMovimentosTable">
+                    <tr><td colspan="4">Carregando histórico...</td></tr>
+                </tbody>
+            </table>
+        </div>
     </section>
 
 

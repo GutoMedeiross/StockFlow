@@ -140,10 +140,11 @@
 
         if (!/^PT-\d{4}$/.test(codigo)) return { ok: false, erro: 'Use o formato PT-0000 para o número do patrimônio.' };
         if (findPatrimonio(codigo)) return { ok: false, erro: `O patrimônio ${codigo} já está cadastrado.` };
-        if (!descricao) return { ok: false, erro: 'Informe a descrição do patrimônio.' };
+        if (descricao.length < 3 || descricao.length > 150) return { ok: false, erro: 'A descricao deve ter entre 3 e 150 caracteres.' };
         if (!categoria) return { ok: false, erro: 'Selecione a categoria.' };
         if (!CONSERVACOES.includes(conservacao)) return { ok: false, erro: 'Estado de conservação inválido.' };
         if (!dataValida(dataCadastro)) return { ok: false, erro: 'Data de cadastro inválida.' };
+        if (dataCadastro > hojeISO()) return { ok: false, erro: 'A data de cadastro não pode ser futura.' };
 
         appState.patrimonios.unshift({
             codigo, descricao, categoria, responsavel: SEM_RESPONSAVEL, status: 'Disponível', conservacao, dataCadastro
@@ -158,7 +159,7 @@
         nome = String(nome || '').trim();
         matricula = String(matricula || '').trim();
 
-        if (!nome) return { ok: false, erro: 'Informe o nome completo.' };
+        if (nome.length < 3 || nome.length > 100) return { ok: false, erro: 'O nome deve ter entre 3 e 100 caracteres.' };
         if (!departamento) return { ok: false, erro: 'Selecione o departamento.' };
         if (!/^\d{6}$/.test(matricula)) return { ok: false, erro: 'A matrícula deve ter 6 dígitos.' };
         if (appState.usuarios.some((u) => norm(u.nome) === norm(nome))) return { ok: false, erro: `Já existe um usuário chamado ${nome}.` };
@@ -208,19 +209,81 @@
         return { ok: true, status: bem.status };
     }
 
+    function cadastrarProdutoCore({ produto, categoria, quantidade, minimo }) {
+        produto = String(produto ?? '').trim();
+        categoria = String(categoria ?? '').trim();
+        quantidade = Number(quantidade);
+        minimo = Number(minimo);
+
+        if (produto.length < 2 || produto.length > 100)
+            return { ok: false, erro: 'O nome deve ter entre 2 e 100 caracteres.' };
+        if (categoria.length < 2 || categoria.length > 80)
+            return { ok: false, erro: 'A categoria deve ter entre 2 e 80 caracteres.' };
+        if (!Number.isInteger(quantidade) || quantidade < 0)
+            return { ok: false, erro: 'A quantidade inicial deve ser um número inteiro igual ou maior que zero.' };
+        if (!Number.isInteger(minimo) || minimo < 0)
+            return { ok: false, erro: 'O estoque mínimo deve ser um número inteiro igual ou maior que zero.' };
+        if (appState.estoque.some((i) => norm(i.produto) === norm(produto)))
+            return { ok: false, erro: 'Já existe um produto com esse nome.' };
+
+        appState.estoque.push({ produto, categoria, quantidade, minimo });
+        return { ok: true };
+    }
+
+    function editarProdutoCore({ produtoAtual, produto, categoria, minimo }) {
+        const item = appState.estoque.find((i) => norm(i.produto) === norm(produtoAtual));
+        produto = String(produto ?? '').trim();
+        categoria = String(categoria ?? '').trim();
+        minimo = Number(minimo);
+
+        if (!item) return { ok: false, erro: 'Produto não encontrado.' };
+        if (produto.length < 2 || produto.length > 100)
+            return { ok: false, erro: 'O nome deve ter entre 2 e 100 caracteres.' };
+        if (categoria.length < 2 || categoria.length > 80)
+            return { ok: false, erro: 'A categoria deve ter entre 2 e 80 caracteres.' };
+        if (!Number.isInteger(minimo) || minimo < 0)
+            return { ok: false, erro: 'O estoque mínimo deve ser um número inteiro igual ou maior que zero.' };
+        if (appState.estoque.some((i) => i !== item && norm(i.produto) === norm(produto)))
+            return { ok: false, erro: 'Já existe outro produto com esse nome.' };
+
+        const nomeAnterior = item.produto;
+        item.produto = produto;
+        item.categoria = categoria;
+        item.minimo = minimo;
+
+        if (norm(nomeAnterior) !== norm(produto)) {
+            appState.estoqueMovimentos.forEach((mov) => {
+                if (norm(mov.produto) === norm(nomeAnterior)) mov.produto = produto;
+            });
+        }
+
+        return { ok: true };
+    }
+
+    function excluirProdutoCore({ produto }) {
+        const item = appState.estoque.find((i) => norm(i.produto) === norm(produto));
+        if (!item) return { ok: false, erro: 'Produto não encontrado.' };
+
+        if (appState.estoqueMovimentos.some((mov) => norm(mov.produto) === norm(item.produto)))
+            return { ok: false, erro: 'Este produto possui movimentações no histórico e não pode ser excluído.' };
+
+        appState.estoque = appState.estoque.filter((i) => i !== item);
+        return { ok: true };
+    }
+
     function registrarEstoqueCore({ produto, tipo, quantidade, data }) {
-        const item = appState.estoque.find((i) => i.produto === produto);
+        const item = appState.estoque.find((i) => norm(i.produto) === norm(produto));
         quantidade = Number(quantidade);
         data = data || hojeISO();
 
         if (!item) return { ok: false, erro: 'Selecione um produto.' };
         if (tipo !== 'Entrada' && tipo !== 'Saída') return { ok: false, erro: 'Selecione entrada ou saída.' };
-        if (!dataValida(data)) return { ok: false, erro: 'Data da movimentação inválida.' };
+        if (!dataValida(data) || data > hojeISO()) return { ok: false, erro: 'Informe uma data válida, que não seja futura.' };
         if (!Number.isInteger(quantidade) || quantidade <= 0) return { ok: false, erro: 'Informe uma quantidade inteira maior que zero.' };
         if (tipo === 'Saída' && quantidade > item.quantidade) return { ok: false, erro: `Saída maior que o saldo (${item.quantidade}).` };
 
         item.quantidade += tipo === 'Entrada' ? quantidade : -quantidade;
-        appState.estoqueMovimentos.unshift({ produto, tipo, quantidade, data });
+        appState.estoqueMovimentos.unshift({ produto: item.produto, tipo, quantidade, data });
         return { ok: true, saldo: item.quantidade };
     }
 
@@ -271,10 +334,40 @@
     }
 
     function renderEstoque() {
-        setRows($('#estoque tbody'), appState.estoque.map((i) => `
-            <tr><td>${esc(i.produto)}</td><td>${esc(i.categoria)}</td><td>${i.quantidade}</td><td>${i.minimo}</td>
-            <td>${badge(situacaoEstoque(i))}</td></tr>`), 5);
+        const cabecalho = $('#estoque thead tr');
+        if (cabecalho && !cabecalho.querySelector('[data-product-actions]')) {
+            const th = document.createElement('th');
+            th.textContent = 'Ações';
+            th.setAttribute('data-product-actions', '');
+            cabecalho.appendChild(th);
+        }
 
+        setRows($('#estoque tbody'), appState.estoque.map((i) => `
+            <tr>
+                <td>${esc(i.produto)}</td><td>${esc(i.categoria)}</td>
+                <td>${i.quantidade}</td><td>${i.minimo}</td>
+                <td>${badge(situacaoEstoque(i))}</td>
+                <td>
+                    <button type="button" class="action-button" data-product-action="edit" data-product="${esc(i.produto)}">Editar</button>
+                    <button type="button" class="action-button" data-product-action="delete" data-product="${esc(i.produto)}">Excluir</button>
+                </td>
+            </tr>`), 6);
+
+        const alertas = $('#estoqueAlertas');
+        if (alertas) {
+            const produtosBaixos = appState.estoque.filter(
+                (item) => Number(item.quantidade) < Number(item.minimo)
+            );
+
+            alertas.innerHTML = produtosBaixos.length
+                ? `<strong>Atenção: ${produtosBaixos.length} produto(s) abaixo do estoque mínimo.</strong>
+                   <ul>${produtosBaixos.map((item) =>
+                       `<li>${esc(item.produto)} — atual: ${Number(item.quantidade).toLocaleString('pt-BR')}; mínimo: ${Number(item.minimo).toLocaleString('pt-BR')}</li>`
+                   ).join('')}</ul>`
+                : '';
+
+            alertas.style.display = produtosBaixos.length ? 'block' : 'none';
+        }
         const valores = $$('#estoque .stat-card strong');
         const r = resumoEstoque();
         const dados = [r.totalItens, r.entradasMes, r.saidasMes, r.estoqueBaixo];
@@ -285,6 +378,19 @@
         setRows($('#movimentacoes tbody'), appState.movimentacoes.map((m) => `
             <tr><td>${toBR(m.data)}</td><td>${esc(m.patrimonio)}</td><td>${esc(m.acao)}</td>
             <td>${esc(m.responsavel || SEM_RESPONSAVEL)}</td><td>${esc(m.registradoPor)}</td></tr>`), 5);
+    }
+
+    function renderEstoqueMovimentos() {
+        const movimentos = [...appState.estoqueMovimentos]
+            .sort((a, b) => String(b.data).localeCompare(String(a.data)));
+
+        setRows($('#estoqueMovimentosTable'), movimentos.map((m) => `
+            <tr>
+                <td>${toBR(m.data)}</td>
+                <td>${esc(m.produto)}</td>
+                <td><span class="status ${m.tipo === 'Entrada' ? 'available' : 'maintenance'}">${esc(m.tipo)}</span></td>
+                <td>${Number(m.quantidade).toLocaleString('pt-BR')}</td>
+            </tr>`), 4);
     }
 
     function renderLanding() {
@@ -299,7 +405,17 @@
     function renderDashboardTotals() {
         const r = resumoPatrimonios();
         const dados = [r.total, r.disponiveis, r.cautelados, r.manutencao];
-        $$('#dashboard .stat-card strong').forEach((el, index) => { if (index < dados.length) el.textContent = dados[index]; });
+
+        $$('#dashboard .stat-card strong').forEach((el, index) => {
+            if (index < dados.length) el.textContent = dados[index];
+        });
+
+        const estoque = resumoEstoque();
+        const totalProdutos = document.getElementById('dashboardTotalProdutos');
+        const estoqueBaixo = document.getElementById('dashboardEstoqueBaixo');
+
+        if (totalProdutos) totalProdutos.textContent = appState.estoque.length;
+        if (estoqueBaixo) estoqueBaixo.textContent = estoque.estoqueBaixo;
     }
 
     function renderClientPortal() {
@@ -334,7 +450,9 @@
 
     function syncDateField() {
         const field = document.getElementById('dataCadastro');
-        if (field && !field.value) field.value = hojeISO();
+        if (!field) return;
+        field.max = hojeISO();
+        if (!field.value) field.value = hojeISO();
     }
 
     function setSelectOptions(select, options, placeholder) {
@@ -358,6 +476,7 @@
         renderUsuarios();
         renderEstoque();
         renderMovimentacoes();
+        renderEstoqueMovimentos();
         renderDashboardTotals();
         renderLanding();
         renderClientPortal();
@@ -520,6 +639,10 @@
 
     function cadastrarPatrimonio(event) {
         event.preventDefault();
+        if (!event.target.checkValidity()) {
+            event.target.reportValidity();
+            return;
+        }
         const val = (id) => (document.getElementById(id) ? document.getElementById(id).value : '');
         const resultado = cadastrarPatrimonioCore({
             codigo: val('numeroPatrimonio'),
@@ -543,6 +666,10 @@
 
     function cadastrarUsuario(event) {
         event.preventDefault();
+        if (!event.target.checkValidity()) {
+            event.target.reportValidity();
+            return;
+        }
         const val = (id) => (document.getElementById(id) ? document.getElementById(id).value : '');
         const resultado = cadastrarUsuarioCore({
             nome: val('nomeUsuario'),
@@ -604,6 +731,132 @@
 
         const est = document.getElementById('estoque');
         const boxEst = est && $('.content-box', est);
+        if (boxEst && !document.getElementById('formProduto')) {
+            const wrapProduto = document.createElement('div');
+            wrapProduto.className = 'content-box';
+            wrapProduto.style.cssText = 'padding:24px;margin-bottom:24px';
+            wrapProduto.innerHTML = `
+                <div class="box-header"><h3 id="tituloFormProduto">Cadastrar produto</h3></div>
+                <form id="formProduto" novalidate>
+                    <input type="hidden" id="produtoOriginal">
+                    <div class="form-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px">
+                        <div class="field">
+                            <label for="produtoNome">Nome do produto</label>
+                            <input id="produtoNome" type="text" minlength="2" maxlength="100" required>
+                        </div>
+                        <div class="field">
+                            <label for="produtoCategoria">Categoria</label>
+                            <input id="produtoCategoria" type="text" minlength="2" maxlength="80" required>
+                        </div>
+                        <div class="field">
+                            <label for="produtoQuantidade">Quantidade inicial</label>
+                            <input id="produtoQuantidade" type="number" min="0" step="1" value="0" required>
+                        </div>
+                        <div class="field">
+                            <label for="produtoMinimo">Estoque mínimo</label>
+                            <input id="produtoMinimo" type="number" min="0" step="1" value="0" required>
+                        </div>
+                    </div>
+                    <div class="form-actions" style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+                        <button type="submit" class="action-button" id="produtoSalvar">Cadastrar produto</button>
+                        <button type="button" class="action-button" id="produtoCancelar" hidden>Cancelar edição</button>
+                    </div>
+                </form>`;
+            boxEst.before(wrapProduto);
+
+            const formProduto = document.getElementById('formProduto');
+            const campoOriginal = document.getElementById('produtoOriginal');
+
+            function limparEdicaoProduto() {
+                formProduto.reset();
+                campoOriginal.value = '';
+                document.getElementById('produtoQuantidade').value = '0';
+                document.getElementById('produtoQuantidade').readOnly = false;
+                document.querySelector('label[for="produtoQuantidade"]').textContent = 'Quantidade inicial';
+                document.getElementById('produtoMinimo').value = '0';
+                document.getElementById('tituloFormProduto').textContent = 'Cadastrar produto';
+                document.getElementById('produtoSalvar').textContent = 'Cadastrar produto';
+                document.getElementById('produtoCancelar').hidden = true;
+            }
+
+            document.getElementById('produtoCancelar').addEventListener('click', limparEdicaoProduto);
+
+            formProduto.addEventListener('submit', (event) => {
+                event.preventDefault();
+                if (!formProduto.checkValidity()) {
+                    formProduto.reportValidity();
+                    return;
+                }
+
+                const dados = {
+                    produto: document.getElementById('produtoNome').value,
+                    categoria: document.getElementById('produtoCategoria').value,
+                    quantidade: document.getElementById('produtoQuantidade').value,
+                    minimo: document.getElementById('produtoMinimo').value
+                };
+
+                const original = campoOriginal.value;
+                const resultado = original
+                    ? editarProdutoCore({ ...dados, produtoAtual: original })
+                    : cadastrarProdutoCore(dados);
+
+                if (!resultado.ok) {
+                    showAlert('estoque', resultado.erro, true);
+                    return;
+                }
+
+                limparEdicaoProduto();
+                saveState();
+                renderAll();
+                showAlert('estoque', original ? 'Produto atualizado com sucesso.' : 'Produto cadastrado com sucesso.');
+            });
+
+            const tabelaEstoque = $('#estoque tbody');
+            if (tabelaEstoque && !tabelaEstoque.dataset.productActionsBound) {
+                tabelaEstoque.dataset.productActionsBound = 'true';
+                tabelaEstoque.addEventListener('click', (event) => {
+                    const botao = event.target.closest('[data-product-action]');
+                    if (!botao) return;
+
+                    const produto = botao.getAttribute('data-product');
+                    const acao = botao.getAttribute('data-product-action');
+
+                    if (acao === 'edit') {
+                        const item = appState.estoque.find((i) => norm(i.produto) === norm(produto));
+                        if (!item) return;
+
+                        campoOriginal.value = item.produto;
+                        document.getElementById('produtoNome').value = item.produto;
+                        document.getElementById('produtoCategoria').value = item.categoria;
+                        document.getElementById('produtoQuantidade').value = item.quantidade;
+                        document.getElementById('produtoQuantidade').readOnly = true;
+                        document.querySelector('label[for="produtoQuantidade"]').textContent = 'Quantidade atual (somente leitura)';
+                        document.getElementById('produtoMinimo').value = item.minimo;
+                        document.getElementById('tituloFormProduto').textContent = 'Editar produto';
+                        document.getElementById('produtoSalvar').textContent = 'Salvar alterações';
+                        document.getElementById('produtoCancelar').hidden = false;
+                        formProduto.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        document.getElementById('produtoNome').focus();
+                        return;
+                    }
+
+                    if (acao === 'delete') {
+                        if (!window.confirm(`Deseja excluir o produto "${produto}"?`)) return;
+
+                        const resultado = excluirProdutoCore({ produto });
+                        if (!resultado.ok) {
+                            showAlert('estoque', resultado.erro, true);
+                            return;
+                        }
+
+                        saveState();
+                        renderAll();
+                        showAlert('estoque', 'Produto excluído com sucesso.');
+                    }
+                });
+            }
+        }
+
         if (boxEst && !document.getElementById('formEstoque')) {
             const wrap = document.createElement('div');
             wrap.className = 'content-box';
@@ -617,19 +870,28 @@
                             <select id="estTipo" required><option>Entrada</option><option>Saída</option></select></div>
                         <div class="field"><label for="estQuantidade">Quantidade</label>
                             <input id="estQuantidade" type="number" min="1" step="1" required></div>
+                        <div class="field"><label for="estData">Data da movimentação</label>
+                            <input id="estData" type="date" required max="${hojeISO()}" value="${hojeISO()}"></div>
                     </div>
                     <div class="form-actions" style="margin-top:16px"><button type="submit" class="action-button">Registrar</button></div>
                 </form>`;
             boxEst.before(wrap);
             document.getElementById('formEstoque').addEventListener('submit', (event) => {
                 event.preventDefault();
+                const formulario = document.getElementById('formEstoque');
+                if (!formulario.checkValidity()) {
+                    formulario.reportValidity();
+                    return;
+                }
                 const resultado = registrarEstoqueCore({
                     produto: document.getElementById('estProduto').value,
                     tipo: document.getElementById('estTipo').value,
-                    quantidade: document.getElementById('estQuantidade').value
+                    quantidade: document.getElementById('estQuantidade').value,
+                    data: document.getElementById('estData').value
                 });
                 if (!resultado.ok) { showAlert('estoque', resultado.erro, true); return; }
                 document.getElementById('estQuantidade').value = '';
+                document.getElementById('estData').value = hojeISO();
                 saveState();
                 renderAll();
                 showAlert('estoque', `Movimento registrado. Saldo atual: ${resultado.saldo}.`);
@@ -667,14 +929,30 @@
         const botao = document.getElementById('menuToggle');
         const nav = document.getElementById('siteNav');
         if (!botao || !nav) return;
+
         const alternar = (aberto) => {
             nav.classList.toggle('open', aberto);
             botao.setAttribute('aria-expanded', String(aberto));
             botao.setAttribute('aria-label', aberto ? 'Fechar menu' : 'Abrir menu');
         };
-        botao.addEventListener('click', () => alternar(!nav.classList.contains('open')));
+
+        botao.addEventListener('click', () => {
+            alternar(!nav.classList.contains('open'));
+        });
+
         nav.addEventListener('click', (event) => {
             if (event.target.closest('a, button')) alternar(false);
+        });
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && nav.classList.contains('open')) {
+                alternar(false);
+                botao.focus();
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 900) alternar(false);
         });
     }
 
@@ -690,7 +968,7 @@
         routeFromHash();
         if (typeof window.addEventListener === 'function') window.addEventListener('hashchange', routeFromHash);
         window.StockFlow = {
-            core: { cadastrarPatrimonioCore, cadastrarUsuarioCore, registrarMovimentacaoCore, registrarEstoqueCore,
+            core: { cadastrarPatrimonioCore, cadastrarUsuarioCore, cadastrarProdutoCore, editarProdutoCore, excluirProdutoCore, registrarMovimentacaoCore, registrarEstoqueCore,
                     resumoPatrimonios, resumoEstoque, autenticar, patrimoniosDoCliente, dataCautela, esc, toBR },
             getState: () => appState,
             setCurrentUser: (conta) => { currentUser = conta; },
