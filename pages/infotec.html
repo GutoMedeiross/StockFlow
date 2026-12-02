@@ -82,7 +82,6 @@
             justify-content: center;
         }
         
-        /* Detalhe interno do ícone */
         .logo-icon::after {
             content: '';
             width: 16px;
@@ -119,6 +118,18 @@
 
         .nav-menu a:hover {
             color: var(--bg-white);
+        }
+
+        /* Botão do menu mobile (visível apenas em telas menores) */
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px 12px;
+            border-radius: 6px;
+            color: var(--bg-white);
+            font-size: 22px;
+            cursor: pointer;
         }
 
         /* BOTÕES */
@@ -201,7 +212,6 @@
             display: flex;
             align-items: center;
             background-color: var(--navy-main);
-            /* Grade mais sutil e elegante */
             background-image: 
                 linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
@@ -257,7 +267,7 @@
             box-shadow: 0 4px 15px rgba(0,0,0,0.02);
         }
 
-        /* STOCKFLOW (AZUL VIBRANTE) */
+        /* STOCKFLOW */
         .stockflow-section {
             background: linear-gradient(135deg, var(--navy-main) 0%, #1e3a8a 100%);
             padding: 120px 8%;
@@ -451,30 +461,60 @@
             font-size: 14px;
         }
 
-        @media (max-width: 900px) {
+        /* RESPONSIVIDADE PARA TELEMÓVEIS (Até 1024px para abranger tablets e telemóveis grandes) */
+        @media (max-width: 1024px) {
             .hero h1 { font-size: 48px; }
             .about-grid, .grid-projetos { grid-template-columns: 1fr; }
             .footer-grid { grid-template-columns: 1fr; gap: 50px; }
-            .nav-menu { display: none; }
+            
+            /* Exibir botão do menu hamburguer */
+            .mobile-menu-btn {
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+            }
+
+            /* Esconde o menu padrão e transforma em dropdown móvel */
+            .nav-menu {
+                display: none;
+                flex-direction: column;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                width: 100%;
+                background-color: var(--navy-dark);
+                padding: 25px 8%;
+                gap: 20px;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+                box-shadow: 0 15px 30px rgba(0,0,0,0.6);
+            }
+
+            .nav-menu.active {
+                display: flex;
+            }
         }
     </style>
 </head>
 <body>
 
     <header class="header">
-        <!-- Logo Nova e Profissional -->
         <div class="logo-container" onclick="window.scrollTo(0,0)">
             <div class="logo-icon"></div>
             <div class="logo-text">INFO<span>TEC</span></div>
         </div>
 
-        <nav class="nav-menu">
-            <a href="#hero">Início</a>
-            <a href="#sobre">Empresa</a>
-            <!-- Link Direto para o Sistema StockFlow -->
+        <button type="button" class="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Abrir menu de navegação" aria-expanded="false" aria-controls="navMenu">
+            ☰
+        </button>
+
+        <nav class="nav-menu" id="navMenu">
+            <a href="#hero" onclick="closeMobileMenu()">Início</a>
+            <a href="#sobre" onclick="closeMobileMenu()">Empresa</a>
             <a href="index.html">StockFlow</a>
-            <a href="#projetos">Soluções</a>
-            <a href="#documentacao">Docs</a>
+            <a href="#projetos" onclick="closeMobileMenu()">Soluções</a>
+            <a href="#documentacao" onclick="closeMobileMenu()">Documentação</a>
+            <a href="infotec-contato.html">Contato</a>
+            <a href="Indexsup.html">Suporte</a>
         </nav>
     </header>
 
@@ -483,7 +523,6 @@
             <h1>Soluções Tecnológicas para o Futuro</h1>
             <p>Desenvolvimento de infraestrutura digital, sistemas de gestão inteligente e automação para escalar empresas e modernizar órgãos públicos.</p>
             
-            <!-- Link Direto para o Sistema StockFlow -->
             <a href="index.html" class="btn btn-primary">Acessar Plataforma StockFlow</a>
         </div>
     </section>
@@ -530,7 +569,6 @@
             <div class="sf-item">Dashboards analíticos com indicadores de performance.</div>
         </div>
 
-        <!-- Link Direto para o Sistema StockFlow -->
         <a href="index.html" class="btn btn-outline" style="margin-top: 10px;">Abrir Plataforma StockFlow</a>
     </div>
 
@@ -587,8 +625,8 @@
         <div class="doc-container">
             <iframe src="../docs/documentacao.html" title="Documentação StockFlow" width="100%" height="700px" style="border: 1px solid var(--border-color); background-color: #fff; border-radius: 8px;"></iframe>
             <div style="margin-top: 30px; text-align: center;">
-                    <a href="../docs/documentacao.html" class="btn btn-primary">
-                        Abrir documentação StockFlow
+                <a href="../docs/documentacao.html" class="btn btn-primary">
+                    Abrir documentação StockFlow
                 </a>
             </div>
         </div>
@@ -597,15 +635,14 @@
     <section id="contato" style="text-align: center; padding-bottom: 160px;">
         <h2 class="section-title">Pronto para escalar sua operação?</h2>
         <p class="text-content" style="margin: 0 auto 40px;">
-            Agende uma reunião técnica com nossos engenheiros e descubra como a INFOTEC pode reestruturar a tecnologia da sua empresa.
+            Entre em contato com a nossa equipe para contratar os nossos serviços e descubra como a INFOTEC pode reestruturar a tecnologia da sua empresa.
         </p>
-        <a class="btn btn-primary" href="Indexsup.html">Falar com um Engenheiro de Software</a>
+        <a class="btn btn-primary" href="infotec-contato.html">Falar com a nossa equipe</a>
     </section>
 
     <footer class="footer">
         <div class="footer-grid">
             <div>
-                <!-- Logo no Footer -->
                 <div class="logo-container" style="margin-bottom: 20px;">
                     <div class="logo-icon"></div>
                     <div class="logo-text">INFO<span>TEC</span></div>
@@ -617,7 +654,6 @@
                 <ul>
                     <li><a href="#hero">Página Inicial</a></li>
                     <li><a href="#sobre">Institucional</a></li>
-                    <!-- Link Direto para o Sistema StockFlow -->
                     <li><a href="index.html">Acessar StockFlow</a></li>
                     <li><a href="#documentacao">Documentações</a></li>
                 </ul>
@@ -633,5 +669,38 @@
         </div>
     </footer>
 
+    <!-- Script para gerenciar o menu mobile da INFOTEC -->
+    <script>
+        function toggleMobileMenu() {
+    const navMenu = document.getElementById('navMenu');
+    const menuButton = document.querySelector('.mobile-menu-btn');
+
+    if (navMenu) {
+        const isOpen = navMenu.classList.toggle('active');
+
+        if (menuButton) {
+            menuButton.setAttribute('aria-expanded', String(isOpen));
+            menuButton.setAttribute(
+                'aria-label',
+                isOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'
+            );
+        }
+    }
+}
+
+function closeMobileMenu() {
+    const navMenu = document.getElementById('navMenu');
+    const menuButton = document.querySelector('.mobile-menu-btn');
+
+    if (navMenu) {
+        navMenu.classList.remove('active');
+    }
+
+    if (menuButton) {
+        menuButton.setAttribute('aria-expanded', 'false');
+        menuButton.setAttribute('aria-label', 'Abrir menu de navegação');
+    }
+}
+    </script>
 </body>
 </html>
